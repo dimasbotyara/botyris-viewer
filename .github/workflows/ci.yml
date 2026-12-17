@@ -1,0 +1,69 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Ядро и CLI: тесты и релизная сборка без предупреждений.
+  test-and-build:
+    name: Test and build (core + CLI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cargo test -p botyris-core -p byr --all-targets --color never
+      - name: Build release and check for warnings
+        run: |
+          set -o pipefail
+          cargo build --release -p botyris-core -p byr --message-format=short 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          if grep -E "crates/.*warning:" build.log; then
+            echo "::error::Warnings found in workspace crates"
+            exit 1
+          fi
+
+  # GUI-просмотрщик: нужны системные зависимости eframe/glow и rfd на Linux.
+  gui:
+    name: Build GUI (byr-viewer, Glow)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install system dependencies for eframe/glow/rfd
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libgtk-3-dev libatk1.0-dev \
+            libxcb1-dev libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev \
+            libxcb-randr0-dev libxcb-render-util0-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev \
+            libxcb-xkb-dev libxcb-sync-dev libxcb-shm0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libx11-xcb-dev \
+            libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev \
+            libxinerama-dev libwayland-dev wayland-protocols \
+            libgl1-mesa-dev libegl1-mesa-dev
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build GUI and check for warnings
+        run: |
+          set -o pipefail
+          cargo build --release -p byr-viewer --message-format=short 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          if grep -E "crates/.*warning:" build.log; then
+            echo "::error::Warnings found in workspace crates"
+            exit 1
+          fi
+      - name: Test GUI crate
+        run: cargo test -p byr-viewer --color never

@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/botyris-core",
+    "crates/byr",
+    "crates/byr-viewer",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/dimasbotyara/botyris-viewer"
+description = "Спектральный формат изображений botyris: ядро, CLI и GUI-просмотрщик"
+keywords = ["image", "spectral", "byr", "gui"]
+categories = ["multimedia::images"]
+
+[workspace.dependencies]
+botyris-core = { path = "crates/botyris-core", version = "0.1.0" }
+image = { version = "0.25", default-features = false, features = ["png"] }
