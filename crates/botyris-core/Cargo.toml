@@ -1,0 +1,22 @@
+[package]
+name = "botyris-core"
+description = "Ядро спектрального формата botyris: заголовок, бит-пакинг, конвертер и шифрование"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+
+[lib]
+name = "botyris"
+path = "src/lib.rs"
+
+[dependencies]
+chacha20poly1305 = "0.10"
+getrandom = "0.2"
+image = { workspace = true }
+sha2 = "0.10"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
